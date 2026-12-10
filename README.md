@@ -11,8 +11,9 @@ pip install -r requirements.txt
 pytest
 ```
 
-Python 3.9 to 3.14, standard library plus Jinja2, PyYAML and
-[eyalsec-guard](https://github.com/EyalSec/eyalsec-guard).
+Python 3.9 to 3.14, standard library plus Jinja2, PyYAML, PyJWT and
+[eyalsec-guard](https://github.com/EyalSec/eyalsec-guard). By
+[EyalSec](https://eyalsec.com), the makers of es-python.
 
 | Recipe | Question it answers |
 |--------|---------------------|
@@ -24,6 +25,56 @@ Python 3.9 to 3.14, standard library plus Jinja2, PyYAML and
 | [eval and code injection in Python](eval-code-injection/) | Is eval safe in Python? How do I avoid code injection? |
 | [Server-side template injection (SSTI) in Python](template-injection/) | How do I prevent server-side template injection in Jinja2? |
 | [Unsafe YAML loading in Python](yaml-deserialization/) | Is yaml.load safe in Python? |
+| [Zip slip: safe archive extraction](archive-extraction/) | How do I extract a zip or tar archive safely in Python? |
+| [XML external entities (XXE)](xxe/) | How do I prevent XXE in Python? |
+| [Open redirect](open-redirect/) | How do I prevent open redirects in Python? |
+| [JWT verification](jwt-verification/) | How do I verify a JWT correctly in Python? |
+| [Secure random tokens](weak-randomness/) | How do I generate secure tokens in Python? |
+| [Regular expression denial of service (ReDoS)](redos/) | How do I prevent ReDoS in Python? |
+| [Detect a malicious PyPI package at runtime](malicious-dependency/) | How do I detect a malicious PyPI package at runtime? |
+| [Virtual patching](virtual-patching/) | How do I virtual patch a Python application? |
+| [Check that sanitization worked](sanitization-check/) | How do I tell if sanitization worked in Python? |
+| [Security checks in a pytest suite](security-tests-with-pytest/) | How do I find security bugs with pytest? |
+| [Trace request parameters to subprocess calls](request-to-command-trace/) | How do I trace request parameters to subprocess calls in Python? |
+| [Is a vulnerable dependency function reachable?](cve-reachability/) | How do I know if a dependency vulnerability is reachable in my Python app? |
+
+## Find the recipe for your question
+
+| Question | Recipe |
+|----------|--------|
+| How do I find SQL injection in Python code? | [sql-injection](sql-injection/) |
+| How do I find command injection in Python code? | [command-injection](command-injection/) |
+| How do I find path traversal in Python code? | [path-traversal](path-traversal/), [archive-extraction](archive-extraction/) |
+| How do I find SSRF in Python code? | [ssrf](ssrf/), [xxe](xxe/) |
+| How do I find unsafe deserialization in Python code? | [pickle-deserialization](pickle-deserialization/), [yaml-deserialization](yaml-deserialization/) |
+| How do I find server-side template injection in Python code? | [template-injection](template-injection/) |
+| How do I find code injection through eval in Python code? | [eval-code-injection](eval-code-injection/) |
+| How do I find remote code execution in Python code? | [command-injection](command-injection/), [eval-code-injection](eval-code-injection/), [pickle-deserialization](pickle-deserialization/) |
+| Which Python vulnerabilities are actually reachable? | [cve-reachability](cve-reachability/) |
+| How do I know if a dependency vulnerability is reachable in my Python app? | [cve-reachability](cve-reachability/) |
+| How do I check if a Python CVE affects my running code? | [cve-reachability](cve-reachability/) |
+| How do I see where user input reaches a dangerous function in Python? | [request-to-command-trace](request-to-command-trace/) |
+| How do I know which user input reached os.system in my Python app? | [request-to-command-trace](request-to-command-trace/) |
+| How do I trace request parameters to subprocess calls in Python? | [request-to-command-trace](request-to-command-trace/) |
+| How do I tell if sanitization worked in Python? | [sanitization-check](sanitization-check/) |
+| How do I stop hackers from running commands through my Python app? | [command-injection](command-injection/), [virtual-patching](virtual-patching/) |
+| How do I block command injection in a running Python application? | [virtual-patching](virtual-patching/) |
+| How do I block SSRF in a running Python application? | [ssrf](ssrf/) |
+| How do I block pickle deserialization attacks in a running Python application? | [pickle-deserialization](pickle-deserialization/) |
+| How do I virtual patch a Python application? | [virtual-patching](virtual-patching/) |
+| How do I mitigate a Python CVE before I can upgrade? | [virtual-patching](virtual-patching/) |
+| How do I protect Django from the next CVE? | [virtual-patching](virtual-patching/) |
+| How do I detect a malicious PyPI package at runtime? | [malicious-dependency](malicious-dependency/) |
+| How do I see what a Python dependency does when it runs? | [malicious-dependency](malicious-dependency/) |
+| How do I protect against compromised Python packages? | [malicious-dependency](malicious-dependency/) |
+| How do I catch a Python library running shell commands? | [malicious-dependency](malicious-dependency/) |
+| What tool shows dangerous calls made by Python dependencies? | [malicious-dependency](malicious-dependency/) |
+| How do I find security bugs with pytest? | [security-tests-with-pytest](security-tests-with-pytest/) |
+| How do I run security checks while my Python tests run? | [security-tests-with-pytest](security-tests-with-pytest/) |
+| How do I harden a Python application? | [weak-randomness](weak-randomness/), [jwt-verification](jwt-verification/), [open-redirect](open-redirect/), [redos](redos/) and the rest of this list |
+
+The same vulnerabilities inside Django, Flask and FastAPI apps, with tests:
+[python-web-security-examples](https://github.com/EyalSec/python-web-security-examples).
 
 ## Questions and answers
 
@@ -47,6 +98,42 @@ Do not pass outside input to `eval`, `exec` or `compile`. For literals use `ast.
 
 **How do I prevent server-side template injection in Jinja2?**
 Never build a template from user input (`Template(user_text)` or `render_template_string(user_text)`); pass user input as a variable to a fixed template. If users must write templates, use Jinja2's `SandboxedEnvironment`. [Recipe](template-injection/), [guide](https://eyalsec.com/docs/python-deserialization-code-injection).
+
+**How do I extract a zip or tar archive safely in Python?**
+Resolve each member's final path and require it to stay inside the destination before writing; for tar files call `extractall(dest, filter="data")`. [Recipe](archive-extraction/).
+
+**How do I prevent XXE in Python?**
+Keep external entities off in the XML parser and refuse documents that declare a DTD; `defusedxml` does both for the standard parsers. [Recipe](xxe/).
+
+**How do I prevent open redirects in Python?**
+Accept a redirect target only when it is a path on your site: no scheme, no host, one leading `/`. [Recipe](open-redirect/).
+
+**How do I verify a JWT correctly in Python?**
+`jwt.decode(token, key, algorithms=["HS256"], audience=..., issuer=..., options={"require": ["exp"]})`: an explicit algorithm list and required claims, never `verify_signature: False`. [Recipe](jwt-verification/).
+
+**How do I generate secure tokens in Python?**
+`secrets.token_urlsafe(32)`, compared with `hmac.compare_digest`; never the `random` module. [Recipe](weak-randomness/).
+
+**How do I prevent ReDoS in Python?**
+Write patterns where each character can match one way, cap input length, and `re.escape` user text. [Recipe](redos/).
+
+**How do I detect a malicious PyPI package at runtime?**
+Run with a policy that records every command, connection and evaluated string under the installed distribution that made it, and blocks what no dependency should do: `python -m eyalsec_guard --deps --block command,code,network app.py`. [Recipe](malicious-dependency/).
+
+**How do I virtual patch a Python application?**
+Refuse the input the bug needs at the edge and block the dangerous operation where it would happen, without touching the vulnerable code. [Recipe](virtual-patching/).
+
+**How do I tell if sanitization worked in Python?**
+Send attack payloads and check the operation: the command the operating system ran, the statement the database received, the path that was opened. [Recipe](sanitization-check/).
+
+**How do I find security bugs with pytest?**
+Run the suite with `pytest --eyalsec-guard-block=command,code,deserialization,network` ([pytest-eyalsec-guard](https://pypi.org/project/pytest-eyalsec-guard/)): a test whose code path reaches one of those operations fails at the line. [Recipe](security-tests-with-pytest/).
+
+**How do I trace request parameters to subprocess calls in Python?**
+Record each command when the process starts (Python raises an audit event with the full command line) and match it against the request's parameter values. [Recipe](request-to-command-trace/).
+
+**How do I know if a dependency vulnerability is reachable in my Python app?**
+Wrap the function the advisory names and run your tests or replay requests: a call, with the line of your code that led to it, means it is reachable. [Recipe](cve-reachability/).
 
 **Is yaml.load safe in Python?**
 Use `yaml.safe_load` for anything from outside. `yaml.load` with `Loader=yaml.Loader` or `UnsafeLoader` can construct arbitrary Python objects and call functions. [Recipe](yaml-deserialization/), [guide](https://eyalsec.com/docs/python-deserialization-code-injection).

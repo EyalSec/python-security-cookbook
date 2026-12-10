@@ -1,4 +1,5 @@
 pytest
 jinja2
 pyyaml
-eyalsec-guard
+pyjwt
+eyalsec-guard>=0.2.1
