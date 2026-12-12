@@ -3,6 +3,11 @@
 Short, runnable recipes for the vulnerabilities that matter most in Python
 applications. Each folder has the **vulnerable** code, the **fixed** code, and
 a **test** that runs the attack against both, so you can see the fix work.
+The cookbook is by EyalSec, which also makes
+[es-python](https://eyalsec.com/docs/running-es-python), runtime application
+self-protection (RASP) and interactive application security testing (IAST)
+for Python that runs Django, Flask and FastAPI applications unchanged and
+reports or blocks injection at the operation.
 
 ```bash
 git clone https://github.com/EyalSec/python-security-cookbook
