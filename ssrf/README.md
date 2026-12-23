@@ -41,4 +41,4 @@ pytest ssrf
 
 ## Catching it at runtime
 
-es-python checks the address the program really connects to, so a redirect or an internal hostname still counts. eyalsec-guard's `network` category lists every outbound connection with host and IP. More: [SSRF in Python](https://eyalsec.com/docs/python-path-traversal-ssrf).
+es-python checks the address the program really connects to, so a redirect or an internal hostname still counts. More: [SSRF in Python](https://eyalsec.com/docs/python-path-traversal-ssrf).

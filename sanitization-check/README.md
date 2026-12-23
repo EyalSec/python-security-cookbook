@@ -27,7 +27,7 @@ def lookup_through_a_shell(host: str) -> str:
     return subprocess.run("echo checking " + shlex.quote(host), shell=True, capture_output=True, text=True).stdout
 ```
 
-`test_sanitization_check.py` shows the sanitizer stopping the three payloads it was written for and being bypassed by three others, then checks both forms at the operation with eyalsec-guard: the vulnerable form hands the payload to `/bin/sh -c`, the fixed form runs one program with the payload as a single argument.
+`test_sanitization_check.py` shows the sanitizer stopping the three payloads it was written for and being bypassed by three others, then checks both forms at the operation by recording what `subprocess.run` was asked to do: the vulnerable form hands the payload to a shell (`shell=True`), the fixed form runs one program with the payload as a single argument.
 
 ```bash
 pip install -r ../requirements.txt
@@ -38,7 +38,7 @@ pytest sanitization-check
 
 | Sink | Sanitizer that holds | How to check at the operation |
 |------|----------------------|-------------------------------|
-| Shell command | argument list, or `shlex.quote` | the command record of eyalsec-guard |
+| Shell command | argument list, or `shlex.quote` | the arguments `subprocess.run` received, or the `subprocess.Popen` audit event |
 | SQL | bound parameters | the statement the driver ran (`set_trace_callback`, `CaptureQueriesContext`) |
 | File path | `resolve()` then `is_relative_to(base)` | the path that was opened |
 | HTML | template autoescape | the rendered output |

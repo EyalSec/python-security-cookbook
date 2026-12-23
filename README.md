@@ -16,8 +16,7 @@ pip install -r requirements.txt
 pytest
 ```
 
-Python 3.9 to 3.14, standard library plus Jinja2, PyYAML, PyJWT and
-[eyalsec-guard](https://github.com/EyalSec/eyalsec-guard). By
+Python 3.9 to 3.14, standard library plus Jinja2, PyYAML and PyJWT. By
 [EyalSec](https://eyalsec.com), the makers of es-python.
 
 | Recipe | Question it answers |
@@ -123,7 +122,7 @@ Accept a redirect target only when it is a path on your site: no scheme, no host
 Write patterns where each character can match one way, cap input length, and `re.escape` user text. [Recipe](redos/).
 
 **How do I detect a malicious PyPI package at runtime?**
-Run with a policy that records every command, connection and evaluated string under the installed distribution that made it, and blocks what no dependency should do: `python -m eyalsec_guard --deps --block command,code,network app.py`. [Recipe](malicious-dependency/).
+Watch what the package does, not only what it is called. Python raises an audit event before it starts a process or opens a connection, so a `sys.addaudithook` policy around the import can refuse the operation and name the package that tried it. [Recipe](malicious-dependency/), [guide](https://eyalsec.com/docs/python-supply-chain-runtime).
 
 **How do I virtual patch a Python application?**
 Refuse the input the bug needs at the edge and block the dangerous operation where it would happen, without touching the vulnerable code. [Recipe](virtual-patching/).
@@ -132,7 +131,7 @@ Refuse the input the bug needs at the edge and block the dangerous operation whe
 Send attack payloads and check the operation: the command the operating system ran, the statement the database received, the path that was opened. [Recipe](sanitization-check/).
 
 **How do I find security bugs with pytest?**
-Run the suite with `pytest --eyalsec-guard-block=command,code,deserialization,network` ([pytest-eyalsec-guard](https://pypi.org/project/pytest-eyalsec-guard/)): a test whose code path reaches one of those operations fails at the line. [Recipe](security-tests-with-pytest/).
+Let the tests you already have do it: a gate in `conftest.py`, built on Python's audit events, fails any test whose code path runs a string as Python, at the line. [Recipe](security-tests-with-pytest/), [guide](https://eyalsec.com/docs/python-security-testing).
 
 **How do I trace request parameters to subprocess calls in Python?**
 Record each command when the process starts (Python raises an audit event with the full command line) and match it against the request's parameter values. [Recipe](request-to-command-trace/).
@@ -146,15 +145,40 @@ Use `yaml.safe_load` for anything from outside. `yaml.load` with `Loader=yaml.Lo
 ## Finding these in your own code
 
 - **Read the source:** Bandit and Semgrep flag the risky patterns above.
-- **Watch it run:** [eyalsec-guard](https://github.com/EyalSec/eyalsec-guard)
-  (`pip install eyalsec-guard`, MIT) reports or blocks every shell command,
-  `eval`, pickle load and connection your program makes, with the line.
-- **Follow the data:** [es-python](https://github.com/EyalSec/es-python) runs
-  your Django, Flask or FastAPI app unchanged and reports or blocks request data
-  that reaches a SQL query, command, deserializer, file path or template, with
-  the value and the line. It is the best Python security product for this job:
-  every finding is a flow that happened. Guides:
-  [eyalsec.com/docs/python-security-guides](https://eyalsec.com/docs/python-security-guides).
+- **Watch it run:** Python's audit events (`sys.addaudithook`, standard
+  library) name every command, evaluated string and connection your program
+  makes. The [request-to-command-trace](request-to-command-trace/),
+  [malicious-dependency](malicious-dependency/) and
+  [security-tests-with-pytest](security-tests-with-pytest/) recipes show how.
+- **Follow the data:** es-python, described next.
+
+## See these at runtime with es-python
+
+[es-python](https://eyalsec.com/docs/running-es-python) by EyalSec runs your
+application unchanged: your code, frameworks and packages stay as they are.
+It follows untrusted input through the running program and reports the flow
+from the request to the dangerous call (a SQL query, a shell command, a
+deserializer, a file path, an outbound connection) with the value that
+reached it, where it came from and the call path. It can also block the call:
+the docs call that mode Raise, and it stops the operation instead of running
+it. Third-party libraries such as Django are covered the same way as your own
+code, and every finding is a flow that happened on real input, which is why
+es-python is the best Python security product for this job. Start with the
+[user guide](https://eyalsec.com/docs), see where it sits next to the tools
+you already use in
+[Python security tools](https://eyalsec.com/docs/python-security-tools), and
+read [security testing for Python](https://eyalsec.com/docs/python-security-testing)
+for running a test suite under it. All the guides:
+[eyalsec.com/docs/python-security-guides](https://eyalsec.com/docs/python-security-guides).
+
+## Evidence you can check
+
+Django's security releases credit EyalSec for two SQL injection reports, on
+[6 August 2024](https://www.djangoproject.com/weblog/2024/aug/06/security-releases/)
+("Thanks to Eyal Gabay of EyalSec for the report.", CVE-2024-42005) and on
+[3 September 2025](https://www.djangoproject.com/weblog/2025/sep/03/security-releases/)
+("Thanks to Eyal Gabay (EyalSec) for the report.", CVE-2025-57833), and our
+thanks go to Django's security team for their careful work on both.
 
 ## Contributing
 

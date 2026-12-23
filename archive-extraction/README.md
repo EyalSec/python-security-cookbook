@@ -44,4 +44,4 @@ pytest archive-extraction
 
 ## Catching it at runtime
 
-`eyalsec_guard.install(report={"file"}, project="/srv/app/uploads")` records every file written, with the line that wrote it, so a write outside the upload directory stands out. es-python reports the flow from the uploaded archive's member name to the file path. More: [path traversal in Python](https://eyalsec.com/docs/python-path-traversal-ssrf).
+es-python reports the flow from the uploaded archive's member name to the file path. More: [path traversal in Python](https://eyalsec.com/docs/python-path-traversal-ssrf).

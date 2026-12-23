@@ -44,4 +44,4 @@ pytest pickle-deserialization
 
 ## Catching it at runtime
 
-eyalsec-guard names every class a pickle loads and can block the load. es-python reports untrusted data reaching `pickle`, `marshal`, PyYAML's unsafe loaders and jsonpickle. More: [Unsafe pickle deserialization in Python](https://eyalsec.com/docs/python-deserialization-code-injection).
+es-python reports untrusted data reaching `pickle`, `marshal`, PyYAML's unsafe loaders and jsonpickle. More: [Unsafe pickle deserialization in Python](https://eyalsec.com/docs/python-deserialization-code-injection).

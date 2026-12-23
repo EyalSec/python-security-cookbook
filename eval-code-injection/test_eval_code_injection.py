@@ -1,16 +1,15 @@
+import os
+
 import pytest
-import eyalsec_guard
 import vulnerable, fixed
 
-ATTACK = "__import__('os').getpid()"
+ATTACK = "__import__('os').getpid()"  # harmless stand-in for os.system(...)
+
 
 def test_vulnerable_evaluates_code():
-    g = eyalsec_guard.install(sink=lambda e: None)
-    try:
-        vulnerable.calc(ATTACK)
-    finally:
-        eyalsec_guard.uninstall()
-    assert any(e.category == "code" for e in g.events)
+    # the "expression" imported a module and called a function in this process
+    assert vulnerable.calc(ATTACK) == os.getpid()
+
 
 def test_fixed_rejects_code_and_computes_math():
     with pytest.raises(ValueError):

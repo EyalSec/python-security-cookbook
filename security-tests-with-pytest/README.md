@@ -1,6 +1,6 @@
 # Security checks in a pytest suite
 
-**How do I find security bugs with pytest?** Let the tests you already have do it. A functional test exercises real code paths; if one of them reaches `eval`, a shell, a pickle load or an unexpected host, that is a finding. The [pytest-eyalsec-guard](https://pypi.org/project/pytest-eyalsec-guard/) plugin watches those operations while the tests run and can fail the test that performs one.
+**How do I find security bugs with pytest?** Let the tests you already have do it. A functional test exercises real code paths; if one of them reaches `eval`, a shell, a pickle load or an unexpected host, that is a finding. Python raises an audit event for each of those operations, so a few lines in `conftest.py` can watch them while the tests run and fail the test that performs one.
 
 ## Vulnerable
 
@@ -30,23 +30,34 @@ def total(prices: dict, formula: str) -> float:
     return walk(ast.parse(formula, mode="eval"))
 ```
 
-Both pass the functional test in `test_totals.py`. Run the same file with the plugin and the vulnerable one fails, with a traceback that ends at the `eval`:
+Both pass the functional test in `test_totals.py`. Run the same file with the gate in [`conftest.py`](conftest.py) switched on and the vulnerable one fails, with a traceback that ends at the `eval`:
 
 ```bash
-pip install pytest-eyalsec-guard
-pytest security-tests-with-pytest/test_totals.py                                      # 2 passed
-pytest security-tests-with-pytest/test_totals.py --eyalsec-guard-block=code,command   # 1 failed, 1 passed
+pytest security-tests-with-pytest/test_totals.py                   # 2 passed
+SECURITY_GATE=1 pytest security-tests-with-pytest/test_totals.py   # 1 failed, 1 passed
 ```
 
 `test_security_gate.py` runs exactly these commands and asserts on the results.
 
+## The gate
+
+```python
+def _audit(event, args):
+    if _gate["in_test"] and event == "exec" and args[0].co_filename == "<string>":
+        raise SecurityGateError("security gate: a string was run as Python code")
+
+if os.environ.get("SECURITY_GATE") == "1":
+    sys.addaudithook(_audit)          # standard library, Python 3.8+
+```
+
+An autouse fixture sets `in_test` around each test, so only code the test exercises is checked.
+
 ## How do I run security checks while my Python tests run?
 
-- `pytest --eyalsec-guard` lists, per test, the commands, evaluated strings, pickle loads and connections it performed.
-- `pytest --eyalsec-guard-block=command,code,deserialization,network` turns them into failures; `--eyalsec-guard-allow-command '^git$'` allows the ones you expect.
-- `pytest --eyalsec-guard-deps` adds what each installed dependency did during the run.
+- Add the events you care about to the gate: `subprocess.Popen` and `os.system` for commands, `pickle.find_class` for pickle loads, `socket.connect` for connections, each with an allow-list of the ones you expect.
+- Keep the gate opt-in (an environment variable, as here) so the plain run and the gated run can both be CI jobs.
 - Static checks fit the same job: `bandit -r .` and `pip-audit` next to `pytest`.
 
 ## Catching it at runtime
 
-`es-python -m pytest` runs the same suite and reports each test in which request data reached a query, command, file path or deserializer, with the source, the sink and the call path. More: [security testing for Python](https://eyalsec.com/docs/python-security-testing).
+es-python runs an existing pytest suite as well (`es-python -m pytest`): every test that drives outside data into a query, a command, a file path, a deserializer or an outbound connection produces an event, with the test's call path. More: [security testing for Python](https://eyalsec.com/docs/python-security-testing).

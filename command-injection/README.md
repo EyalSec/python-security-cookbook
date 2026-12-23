@@ -33,4 +33,4 @@ pytest command-injection
 
 ## Catching it at runtime
 
-eyalsec-guard (`python -m eyalsec_guard app.py`) shows every command your program runs, with the line. es-python also shows that the `; echo INJECTED` came from the request, and can stop the call. More: [Command injection in Python](https://eyalsec.com/docs/python-command-injection).
+es-python reports request data that reaches a shell command or subprocess: it shows that the `; echo INJECTED` came from the request, and can stop the call. More: [Command injection in Python](https://eyalsec.com/docs/python-command-injection).

@@ -1,6 +1,5 @@
 import pytest
 
-import eyalsec_guard
 import fixed
 import vulnerable
 
@@ -8,9 +7,9 @@ ATTACK = "photo.png; echo INJECTED-$((40+2))"
 
 
 @pytest.fixture(autouse=True)
-def guard_off_after_each_test():
+def patch_off_after_each_test():
     yield
-    eyalsec_guard.uninstall()
+    fixed.remove_virtual_patch()
 
 
 def test_vulnerable_library_runs_the_injected_command():
@@ -26,6 +25,7 @@ def test_edge_rule_refuses_the_attack_before_the_library_sees_it():
 def test_operation_rule_blocks_the_shell_even_when_the_edge_rule_is_bypassed():
     fixed.install_virtual_patch()
     # another code path reaches the same library without the edge check
-    with pytest.raises(eyalsec_guard.GuardBlocked) as blocked:
+    with pytest.raises(fixed.VirtualPatchBlocked, match="INJECTED"):
         vulnerable.handle_upload(ATTACK)
-    assert "INJECTED" in blocked.value.event.detail
+    # the command the library legitimately runs still works under the patch
+    assert "converting photo.png" in vulnerable.handle_upload("photo.png")

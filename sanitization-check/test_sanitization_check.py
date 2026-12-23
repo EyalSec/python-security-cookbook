@@ -1,6 +1,7 @@
+import subprocess
+
 import pytest
 
-import eyalsec_guard
 import fixed
 import vulnerable
 
@@ -35,19 +36,24 @@ def test_fixed_forms_treat_every_payload_as_text(payload):
     assert not injected_command_ran(fixed.lookup_through_a_shell(payload))
 
 
-def commands_run(fn, payload):
-    """What the operating system was asked to run: the place to check a sanitizer."""
-    guard = eyalsec_guard.install(sink=lambda event: None)
-    try:
+def commands_run(monkeypatch, fn, payload):
+    """What subprocess was asked to run, and whether a shell parses it: the place to check a sanitizer."""
+    calls = []
+    real_run = subprocess.run
+
+    def recording_run(args, **kwargs):
+        calls.append((args, kwargs.get("shell", False)))
+        return real_run(args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", recording_run)
         fn(payload)
-    finally:
-        eyalsec_guard.uninstall()
-    return [e.detail for e in guard.events if e.category == "command"]
+    return calls
 
 
-def test_check_sanitization_at_the_operation():
+def test_check_sanitization_at_the_operation(monkeypatch):
     payload = BYPASSES[0]
     # vulnerable: a shell received the payload as code
-    assert commands_run(vulnerable.lookup, payload) == ["/bin/sh -c echo checking " + payload]
+    assert commands_run(monkeypatch, vulnerable.lookup, payload) == [("echo checking " + payload, True)]
     # fixed: one program, and the payload is a single argument
-    assert commands_run(fixed.lookup, payload) == ["echo checking " + payload]
+    assert commands_run(monkeypatch, fixed.lookup, payload) == [(["echo", "checking", payload], False)]

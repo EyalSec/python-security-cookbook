@@ -40,4 +40,4 @@ pytest eval-code-injection
 
 ## Catching it at runtime
 
-eyalsec-guard's `code` category reports every string your code evaluates, with the line, and block mode stops it. es-python shows whether the string came from a request, a file or a model's output. More: [eval and code injection in Python](https://eyalsec.com/docs/python-deserialization-code-injection).
+es-python reports untrusted data that reaches `eval`, `exec` or `compile`, and shows whether the string came from a request, a file or a model's output. More: [eval and code injection in Python](https://eyalsec.com/docs/python-deserialization-code-injection).

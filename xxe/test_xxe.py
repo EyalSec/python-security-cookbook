@@ -1,6 +1,5 @@
 import pytest
 
-import eyalsec_guard
 import fixed
 import vulnerable
 
@@ -36,10 +35,8 @@ def test_fixed_parser_refuses_the_document(secret):
         fixed.read_text(attack(secret))
 
 
-def test_guard_reports_the_file_the_parser_fetched(secret):
-    guard = eyalsec_guard.install(sink=lambda event: None)
-    try:
-        vulnerable.read_text(attack(secret))
-    finally:
-        eyalsec_guard.uninstall()
-    assert any(str(secret) in e.detail for e in guard.events if e.event == "urllib.Request")
+def test_fixed_parser_refuses_before_anything_is_fetched(tmp_path):
+    # the entity points at a file that does not exist: the fixed parser never
+    # tries to open it, it stops at the DOCTYPE declaration
+    with pytest.raises(ValueError, match="DOCTYPE"):
+        fixed.read_text(attack(tmp_path / "missing.txt"))

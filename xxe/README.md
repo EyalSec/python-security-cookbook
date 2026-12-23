@@ -35,4 +35,4 @@ pytest xxe
 
 ## Catching it at runtime
 
-The parser fetches the entity through `urllib`, so eyalsec-guard records it (`GET file:///...`) with the line that parsed the document, and `--block network` stops fetches to hosts off your allow-list. es-python reports the flow from the uploaded document to the file or address it made the server read. More: [path traversal and SSRF in Python](https://eyalsec.com/docs/python-path-traversal-ssrf).
+The parser fetches the entity through `urllib`, so the read is visible as a `urllib.Request` audit event (`sys.addaudithook`) while the document is parsed. es-python reports the flow from the uploaded document to the file or address it made the server read. More: [path traversal and SSRF in Python](https://eyalsec.com/docs/python-path-traversal-ssrf).

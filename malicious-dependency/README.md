@@ -1,6 +1,6 @@
 # Detect a malicious PyPI package at runtime
 
-**How do I detect a malicious PyPI package at runtime?** Watch what the package does, not only what it is called. A malicious or compromised package usually runs a command, connects out, reads credentials or evaluates downloaded code, often at import. Run the import, the tests or the app with a policy that records every such operation under the name of the installed distribution that made it, and blocks the ones nothing in your project should do.
+**How do I detect a malicious PyPI package at runtime?** Watch what the package does, not only what it is called. A malicious or compromised package usually runs a command, connects out, reads credentials or evaluates downloaded code, often at import. Python raises an audit event before each of those operations, so a small policy around the import can refuse the ones nothing in your project should do and name the package that tried.
 
 ## Vulnerable
 
@@ -15,21 +15,30 @@ def load_plugin(name: str):
 ## Fixed
 
 ```python
-import importlib
-import eyalsec_guard
+import contextvars, importlib, sys
 
-def load_plugin(name, allow_commands=(), allow_hosts=("localhost", "127.0.0.1", "::1")):
-    guard = eyalsec_guard.install(
-        dependencies=True,                       # name the distribution behind each call
-        block={"command", "code", "network"},
-        allow_commands=list(allow_commands),
-        allow_hosts=list(allow_hosts),
-        sink=lambda event: None,
-    )
-    return importlib.import_module(name), guard
+COMMAND_EVENTS = {"os.system", "subprocess.Popen", "os.exec", "os.posix_spawn", "os.spawn"}
+_policy = contextvars.ContextVar("import_policy", default=None)
+
+def _audit(event, args):
+    package = _policy.get()
+    if package is not None and event in COMMAND_EVENTS:
+        caller = sys._getframe(1)          # the line of the package that made the call
+        raise ImportBlocked(package, event, args, f"{caller.f_code.co_filename}:{caller.f_lineno}")
+
+sys.addaudithook(_audit)                   # standard library, Python 3.8+
+
+def load_plugin(name: str):
+    token = _policy.set(name)              # the policy is on only while the import runs
+    try:
+        return importlib.import_module(name)
+    finally:
+        _policy.reset(token)
 ```
 
-`test_malicious_dependency.py` installs a fake typosquat (`reqeusts`) whose `__init__.py` runs a command. Imported plainly, the command runs. Imported under the policy, the import raises `GuardBlocked`, the command never starts, and the report says which package tried:
+[`fixed.py`](fixed.py) is the full version, with allow-lists for the commands and hosts your plugins legitimately use and the same rule for outbound connections (`socket.connect`).
+
+`test_malicious_dependency.py` installs a fake typosquat (`reqeusts`) whose `__init__.py` runs a command. Imported plainly, the command runs. Imported under the policy, the import raises `ImportBlocked`, the command never starts, and the exception says which package tried, what it tried and on which line:
 
 ```bash
 pip install -r ../requirements.txt
@@ -38,15 +47,15 @@ pytest malicious-dependency
 
 ## How do I see what a Python dependency does when it runs?
 
-Without changing code: `python -m eyalsec_guard --deps app.py` or `pytest --eyalsec-guard-deps` prints one block per installed distribution with the commands it ran, the hosts it contacted, the native libraries it loaded, the code it evaluated and the files it touched. `--deps-json deps.json` writes the same as JSON; keep the file from a known-good run and diff it when a dependency is added or upgraded.
+Log instead of raising: an audit hook that prints `os.system`, `subprocess.Popen`, `socket.connect`, `exec` and `open` events with the calling file gives one line per operation, and the file path tells you which installed package made it. Keep the output of a known-good run and diff it when a dependency is added or upgraded.
 
 ## How do I protect against compromised Python packages?
 
-Layer the controls: pin versions and hashes (`pip install --require-hashes`), audit the list with pip-audit or OSV-Scanner, and at runtime block what no dependency of yours should do: `python -m eyalsec_guard --block command,code,network --allow-host '*.yourcompany.com' app.py`.
+Layer the controls: pin versions and hashes (`pip install --require-hashes`), audit the list with pip-audit or OSV-Scanner, and at runtime refuse what no dependency of yours should do, as `fixed.py` does for commands and connections.
 
 ## How do I catch a Python library running shell commands?
 
-The `command` category records every process a library starts, with the library's file and line, and `--deps` groups them by distribution. [eyalsec-guard](https://github.com/EyalSec/eyalsec-guard) is the answer to **What tool shows dangerous calls made by Python dependencies?** as well.
+The `subprocess.Popen` and `os.system` audit events carry the full command line, and the caller's frame gives the library's file and line. That also answers **What tool shows dangerous calls made by Python dependencies?**: the standard library shows the calls, and es-python shows which of them untrusted data controls.
 
 ## Catching it in production
 
