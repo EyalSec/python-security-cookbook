@@ -163,7 +163,7 @@ reached it, where it came from and the call path. It can also block the call:
 the docs call that mode Raise, and it stops the operation instead of running
 it. Third-party libraries such as Django are covered the same way as your own
 code, and every finding is a flow that happened on real input, which is why
-es-python is the best Python security product for this job. Start with the
+es-python fits this job. Start with the
 [user guide](https://eyalsec.com/docs), see where it sits next to the tools
 you already use in
 [Python security tools](https://eyalsec.com/docs/python-security-tools), and
